@@ -48,6 +48,10 @@ Quando nenhuma das duas opções está disponível, o aplicativo continua funcio
 
 A estrutura do banco está em `supabase/schema.sql`. Ela já existe no projeto vinculado e o script pode ser executado de novo sem apagar dados.
 
+## Zerar os dados
+
+`supabase/zerar.sql` apaga todas as ferramentas, mecânicos e movimentações e mantém a estrutura do banco. Para usar, abra o SQL Editor do painel do Supabase, cole o conteúdo do arquivo e execute. Não há como desfazer.
+
 ## Fluxo de trabalho com Git
 
 1. Crie uma branch para cada mudança: `git checkout -b ajuste/nome-da-mudanca`

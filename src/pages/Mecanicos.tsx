@@ -62,8 +62,14 @@ export default function Mecanicos() {
       {linhas.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed bg-card px-4 py-12 text-center">
           <Users className="size-8 text-muted-foreground" aria-hidden="true" />
-          <p className="text-sm font-medium">Nenhum mecânico encontrado</p>
-          <p className="text-sm text-muted-foreground">Tente outro termo de busca.</p>
+          <p className="text-sm font-medium">
+            {dados.mecanicos.length === 0 ? 'Nenhum mecânico cadastrado' : 'Nenhum mecânico encontrado'}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {dados.mecanicos.length === 0
+              ? 'Use o botão "Novo mecânico" para cadastrar o primeiro.'
+              : 'Tente outro termo de busca.'}
+          </p>
         </div>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
