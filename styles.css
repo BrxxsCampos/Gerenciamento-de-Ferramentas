@@ -3,6 +3,7 @@
   --preto-suave: #1f1f1f;
   --vermelho: #b91c1c;
   --vermelho-escuro: #991b1b;
+  --verde: #15803d;
   --branco: #ffffff;
   --cinza-100: #f5f5f5;
   --cinza-200: #e5e5e5;
@@ -101,7 +102,7 @@ button, input, select { font: inherit; color: inherit; }
   display: inline-flex; align-items: center; padding: 4px 10px;
   border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap;
 }
-.selo-preto { background: var(--preto); color: var(--branco); }
+.selo-verde { background: var(--verde); color: var(--branco); }
 .selo-vermelho { background: var(--vermelho); color: var(--branco); }
 .selo-borda { border: 1px solid var(--cinza-200); color: var(--cinza-500); background: var(--branco); }
 
