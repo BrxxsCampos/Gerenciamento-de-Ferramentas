@@ -140,7 +140,7 @@
 
     return '<section class="grade-indicadores">' + indicadores + '</section>' +
       '<section class="grade-dupla">' +
-        '<div class="cartao cartao-secao"><div class="cartao-cabecalho"><h3>Fora do armário</h3>' +
+        '<div class="cartao cartao-secao"><div class="cartao-cabecalho"><h3>Ferramentas em uso</h3>' +
           '<span class="selo selo-vermelho">' + abertos.length + '</span></div>' + fora + '</div>' +
         '<div class="cartao cartao-secao"><div class="cartao-cabecalho"><h3>Últimas movimentações</h3></div>' + linha + '</div>' +
       '</section>';
