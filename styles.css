@@ -120,6 +120,19 @@ button, input, select { font: inherit; color: inherit; }
 .cartao-cabecalho { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .cartao h3 { font-size: 16px; }
 .cartao-secao { padding: 20px; }
+.cartao.recem-cadastrada {
+  border-color: var(--vermelho);
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, .18), var(--sombra);
+  animation: destaque-cadastro 1.6s ease-out;
+}
+.cartao.recem-cadastrada:focus { outline: 2px solid var(--vermelho); outline-offset: 2px; }
+@keyframes destaque-cadastro {
+  from { transform: translateY(-6px); opacity: .4; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cartao.recem-cadastrada { animation: none; }
+}
 
 .linha-meta { color: var(--cinza-500); font-size: 13px; margin-top: 4px; }
 .bloco-usuario { background: var(--cinza-100); border-radius: 10px; padding: 10px 12px; margin: 12px 0; font-size: 13px; }

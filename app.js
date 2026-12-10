@@ -171,14 +171,19 @@
   }
 
   async function criar(tabela, dados) {
+    let linha;
     if (conectado) {
-      const linha = await inserirRemoto(tabela, dados);
-      estado[tabela].push(linha);
-      return linha;
+      linha = await inserirRemoto(tabela, dados);
+      if (!linha || linha.id == null) {
+        throw new Error('O banco não confirmou o cadastro. Tente novamente.');
+      }
+    } else {
+      linha = Object.assign({ id: novoId(), criado_em: new Date().toISOString() }, dados);
     }
-    const linha = Object.assign({ id: novoId(), criado_em: new Date().toISOString() }, dados);
-    estado[tabela].push(linha);
-    gravarLocal();
+    // O registro novo entra no início para aparecer imediatamente na lista,
+    // mesmo quando já existem muitos cadastros.
+    estado[tabela].unshift(linha);
+    if (!conectado) gravarLocal();
     return linha;
   }
 

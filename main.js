@@ -220,13 +220,26 @@
   }
 
   // ---------- Gravação ----------
-  async function salvar(form, acao, idJanela, mensagem) {
+  // Leva a tela até a ferramenta recém-cadastrada e destaca seu cartão.
+  function destacarFerramenta(id) {
+    const cartao = Array.prototype.find.call(
+      document.querySelectorAll('[data-ferramenta-id]'),
+      function (item) { return String(item.dataset.ferramentaId) === String(id); }
+    );
+    if (!cartao) return;
+    cartao.classList.add('recem-cadastrada');
+    cartao.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    cartao.focus({ preventScroll: true });
+  }
+
+  async function salvar(form, acao, idJanela, mensagem, depois) {
     const botoes = form.querySelectorAll('button');
     botoes.forEach(function (botao) { botao.disabled = true; });
     try {
-      await acao();
+      const resultado = await acao();
       fechar(idJanela);
       desenhar();
+      if (depois) depois(resultado);
       mostrarAviso(mensagem);
     } catch (e) {
       erroNaJanela(e.message || 'Não foi possível gravar.');
@@ -266,13 +279,18 @@
         categoria: texto('categoria'),
         local: texto('local'),
       };
-      salvar(form, function () {
+      salvar(form, async function () {
         if (!dadosFerramenta.nome || !dadosFerramenta.codigo) throw new Error('Informe o nome e o código da ferramenta.');
         const outras = estado.ferramentas.filter(function (f) { return f.id !== editando; });
         if (jaExiste(outras, 'codigo', dadosFerramenta.codigo)) throw new Error('Já existe uma ferramenta com este código.');
         if (editando) return App.atualizar('ferramentas', editando, dadosFerramenta);
-        return App.criar('ferramentas', dadosFerramenta);
-      }, 'dlg-ferramenta', editando ? 'Ferramenta atualizada.' : 'Ferramenta cadastrada.');
+        const criada = await App.criar('ferramentas', dadosFerramenta);
+        // Um filtro antigo não pode esconder um cadastro que acabou de ser feito.
+        UI.filtros.busca = '';
+        UI.filtros.situacao = 'todas';
+        return criada;
+      }, 'dlg-ferramenta', editando ? 'Ferramenta atualizada.' : 'Ferramenta cadastrada.',
+      editando ? null : function (criada) { destacarFerramenta(criada.id); });
     } else if (form.id === 'form-mecanico') {
       evento.preventDefault();
       salvar(form, function () {

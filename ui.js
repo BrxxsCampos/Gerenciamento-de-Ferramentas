@@ -171,7 +171,7 @@
       const acaoPrincipal = aberto
         ? '<button class="btn btn-primario btn-pequeno" data-acao="devolver" data-id="' + esc(aberto.id) + '">Devolver</button>'
         : '<button class="btn btn-primario btn-pequeno" data-acao="emprestar" data-id="' + esc(f.id) + '">Emprestar</button>';
-      return '<article class="cartao"><div class="cartao-cabecalho"><div><h3>' + esc(f.nome) + '</h3>' +
+      return '<article class="cartao" data-ferramenta-id="' + esc(f.id) + '" tabindex="-1"><div class="cartao-cabecalho"><div><h3>' + esc(f.nome) + '</h3>' +
         '<p class="linha-meta">' + esc(f.codigo) + (f.categoria ? ' · ' + esc(f.categoria) : '') + (f.local ? ' · ' + esc(f.local) : '') + '</p></div>' +
         seloSituacao(aberto) + '</div>' + bloco +
         '<div class="acoes">' + acaoPrincipal +
