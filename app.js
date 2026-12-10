@@ -53,12 +53,23 @@
     return texto || 'Não foi possível concluir a operação.';
   }
 
+  // Lê a tabela inteira, em páginas, para que a lista nunca seja cortada
+  // por um limite de linhas da API (não há teto de cadastros).
   async function listar(tabela, ordem) {
-    const resp = await fetch(url + '/rest/v1/' + tabela + '?select=*&order=' + ordem, {
-      headers: cabecalhos(),
-    });
-    if (!resp.ok) throw new Error(await erroDaResposta(resp));
-    return resp.json();
+    const PAGINA = 1000;
+    const todas = [];
+    for (let inicio = 0; ; inicio += PAGINA) {
+      const resp = await fetch(
+        url + '/rest/v1/' + tabela + '?select=*&order=' + ordem +
+          '&limit=' + PAGINA + '&offset=' + inicio,
+        { headers: cabecalhos() }
+      );
+      if (!resp.ok) throw new Error(await erroDaResposta(resp));
+      const lote = await resp.json();
+      for (let i = 0; i < lote.length; i++) todas.push(lote[i]);
+      if (lote.length < PAGINA) break;
+    }
+    return todas;
   }
 
   async function inserirRemoto(tabela, dados) {
