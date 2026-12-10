@@ -109,6 +109,9 @@ button, input, select { font: inherit; color: inherit; }
 /* ---------- Cartões e grades ---------- */
 .grade-indicadores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .grade-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.paginacao { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 20px; }
+.paginacao-info { font-size: 13px; opacity: 0.75; margin-right: auto; }
+.paginacao .btn[disabled] { opacity: 0.45; cursor: not-allowed; }
 .grade-dupla { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: start; }
 
 .cartao {

@@ -476,6 +476,10 @@
         // Um filtro antigo não pode esconder um cadastro que acabou de ser feito.
         UI.filtros.busca = '';
         UI.filtros.situacao = 'todas';
+        // A ferramenta nova precisa ficar na página que está sendo mostrada,
+        // senão o destaque dela não encontraria o cartão.
+        const posicao = estado.ferramentas.findIndex(function (f) { return String(f.id) === String(criada.id); });
+        UI.filtros.paginaFerramentas = posicao >= 0 ? Math.floor(posicao / 20) + 1 : 1;
         return criada;
       }, 'dlg-ferramenta', editando ? 'Ferramenta atualizada.' : 'Ferramenta cadastrada.',
       editando ? null : function (criada) { destacarFerramenta(criada.id); });
@@ -625,7 +629,15 @@
       abrir('dlg-mecanico');
     } else if (acao === 'filtrar-situacao') {
       UI.filtros.situacao = alvo.dataset.valor;
+      UI.filtros.paginaFerramentas = 1;
       desenhar();
+    } else if (acao === 'pagina-ferramentas') {
+      if (alvo.disabled) return;
+      UI.filtros.paginaFerramentas = Number(alvo.dataset.valor) || 1;
+      desenhar();
+      // Ao trocar de página, a lista volta para o topo para os cartões não
+      // ficarem fora da tela.
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
     } else if (acao === 'limpar-filtros-historico') {
       limparFiltrosHistorico();
     } else if (acao === 'recarregar') {
@@ -647,6 +659,7 @@
     }
     if (id === 'busca-ferramentas') {
       UI.filtros.busca = evento.target.value;
+      UI.filtros.paginaFerramentas = 1;
       redesenharComFoco('busca-ferramentas');
     }
   });
