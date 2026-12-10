@@ -48,9 +48,17 @@
   function mensagemDeFalha(e) {
     const texto = String((e && e.message) || '');
     if ((e && e.name === 'TypeError') || /fetch|network|failed/i.test(texto)) {
-      return 'Não foi possível alcançar o banco de dados. Verifique a conexão com a internet e o endereço do projeto.';
+      return 'Não foi possível alcançar o banco de dados. Verifique a conexão com a internet e tente de novo.';
     }
     return texto || 'Não foi possível concluir a operação.';
+  }
+
+  // Na hora de gravar, uma falha de rede precisa aparecer em português e
+  // explicada, nunca como o texto técnico do navegador ("Failed to fetch").
+  function comMensagemAmigavel(operacao) {
+    return Promise.resolve().then(operacao).catch(function (e) {
+      throw new Error(mensagemDeFalha(e));
+    });
   }
 
   // Lê a tabela inteira, em páginas, para que a lista nunca seja cortada
@@ -236,10 +244,22 @@
   window.App = {
     estado: estado,
     carregar: carregar,
-    criar: criar,
-    atualizar: atualizar,
-    registrarSaida: registrarSaida,
-    registrarDevolucao: registrarDevolucao,
+    criar: function (tabela, dados) {
+      return comMensagemAmigavel(function () { return criar(tabela, dados); });
+    },
+    atualizar: function (tabela, id, dados) {
+      return comMensagemAmigavel(function () { return atualizar(tabela, id, dados); });
+    },
+    registrarSaida: function (ferramentaId, mecanicoId, observacao) {
+      return comMensagemAmigavel(function () {
+        return registrarSaida(ferramentaId, mecanicoId, observacao);
+      });
+    },
+    registrarDevolucao: function (movimentacaoId, observacao) {
+      return comMensagemAmigavel(function () {
+        return registrarDevolucao(movimentacaoId, observacao);
+      });
+    },
     movimentoAberto: movimentoAberto,
     ultimoMovimento: ultimoMovimento,
     emUsoAgora: emUsoAgora,

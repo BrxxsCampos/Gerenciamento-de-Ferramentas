@@ -318,7 +318,11 @@
 
   document.addEventListener('submit', function (evento) {
     const form = evento.target;
-    if (!form || !form.id) return;
+    // O nome do formulário vem do atributo, não de form.id: na janela de
+    // ferramenta existe um campo oculto chamado "id", e esse campo sombreia a
+    // propriedade id do formulário (form.id devolveria o próprio campo).
+    const idForm = form && typeof form.getAttribute === 'function' ? form.getAttribute('id') : '';
+    if (!idForm) return;
     // Impede o fechamento automático da janela antes de tratar o envio:
     // sem isto, qualquer falha inesperada fecharia a janela sem mensagem alguma.
     evento.preventDefault();
@@ -327,18 +331,18 @@
     const dados = new FormData(form);
     const texto = function (nome) { return String(dados.get(nome) || '').trim(); };
 
-    if (form.id === 'form-saida') {
+    if (idForm === 'form-saida') {
       evento.preventDefault();
       salvar(form, function () {
         if (!texto('ferramenta_id') || !texto('mecanico_id')) throw new Error('Escolha a ferramenta e o mecânico.');
         return App.registrarSaida(texto('ferramenta_id'), texto('mecanico_id'), texto('observacao'));
       }, 'dlg-saida', 'Saída registrada.');
-    } else if (form.id === 'form-devolucao') {
+    } else if (idForm === 'form-devolucao') {
       evento.preventDefault();
       salvar(form, function () {
         return App.registrarDevolucao(texto('movimentacao_id'), texto('observacao'));
       }, 'dlg-devolucao', 'Devolução registrada.');
-    } else if (form.id === 'form-ferramenta') {
+    } else if (idForm === 'form-ferramenta') {
       evento.preventDefault();
       const editando = texto('id');
       const dadosFerramenta = {
@@ -368,7 +372,7 @@
         return criada;
       }, 'dlg-ferramenta', editando ? 'Ferramenta atualizada.' : 'Ferramenta cadastrada.',
       editando ? null : function (criada) { destacarFerramenta(criada.id); });
-    } else if (form.id === 'form-mecanico') {
+    } else if (idForm === 'form-mecanico') {
       evento.preventDefault();
       salvar(form, function () {
         if (!texto('nome') || !texto('matricula')) throw new Error('Informe o nome e a matrícula do mecânico.');
@@ -381,7 +385,7 @@
       }, 'dlg-mecanico', 'Mecânico cadastrado.');
     } else {
       // Um formulário desconhecido não pode falhar em silêncio.
-      erroNaJanela('Formulário não reconhecido (' + form.id + '). Atualize a página e tente de novo.');
+      erroNaJanela('Formulário não reconhecido (' + idForm + '). Atualize a página e tente de novo.');
     }
   });
 
