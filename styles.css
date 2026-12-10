@@ -286,13 +286,20 @@ button[data-acao] { touch-action: manipulation; }
   .cartao-numero { font-size: 24px; }
   .item { flex-direction: column; align-items: flex-start; }
   .item-lado { width: 100%; justify-content: space-between; }
+  /* Cabeçalho de cartão (nome + selo de situação): o nome fica com o espaço
+     que sobrar e o selo nunca é empurrado para fora da tela. */
+  .cartao-cabecalho { flex-wrap: wrap; }
+  .cartao-cabecalho .item-lado { width: auto; flex: 1 1 160px; min-width: 0; }
+  .cartao-cabecalho .selo { flex-shrink: 0; }
+  .cartao h3 { overflow-wrap: anywhere; }
+  .item-info strong, .item-info .linha-meta { overflow-wrap: anywhere; }
   .filtros select, .filtros input[type="search"] { flex: 1 1 100%; }
   .campo-filtro { flex: 1 1 100%; }
   .grupo-chips { width: 100%; }
   .chip { flex: 1; }
 
   .barra-inferior {
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px;
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
     background: var(--preto); padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     border-top: 1px solid #2e2e2e;
@@ -302,6 +309,14 @@ button[data-acao] { touch-action: manipulation; }
     gap: 4px; text-align: center; font-size: 11px; line-height: 1.15; padding: 7px 2px;
   }
   .barra-inferior .menu-item.ativo { background: var(--branco); color: var(--preto); }
+  /* Atalho central "Registrar saída": destaque em vermelho, sem estado ativo. */
+  .barra-inferior .menu-item-atalho {
+    background: var(--vermelho); color: var(--branco); font-weight: 700;
+    border-radius: 14px; touch-action: manipulation;
+  }
+  .barra-inferior .menu-item-atalho:hover,
+  .barra-inferior .menu-item-atalho:active { background: var(--vermelho-escuro); color: var(--branco); }
+  .barra-inferior .menu-item-atalho .menu-item-icone { stroke-width: 2.4; }
   .barra-inferior .menu-item-texto { overflow-wrap: anywhere; }
   .aviso { bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
