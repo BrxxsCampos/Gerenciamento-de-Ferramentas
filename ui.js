@@ -12,6 +12,7 @@
     mecanicoTexto: '',
     data: '',
     situacaoHistorico: 'todas',
+    paginaFerramentas: 1,
   };
 
   function esc(valor) {
@@ -156,6 +157,17 @@
       return [f.nome, f.codigo, f.categoria, f.local].join(' ').toLowerCase().indexOf(busca) >= 0;
     });
 
+    // Mostra no máximo 20 ferramentas por página, para a tela não ficar
+    // com rolagem sem fim. O filtro continua valendo sobre a lista inteira.
+    const POR_PAGINA = 20;
+    const totalPaginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
+    let pagina = Number(filtros.paginaFerramentas) || 1;
+    if (pagina < 1) pagina = 1;
+    if (pagina > totalPaginas) pagina = totalPaginas;
+    filtros.paginaFerramentas = pagina;
+    const inicio = (pagina - 1) * POR_PAGINA;
+    const paginaLista = lista.slice(inicio, inicio + POR_PAGINA);
+
     const chips = [
       { id: 'todas', rotulo: 'Todas' },
       { id: 'disponiveis', rotulo: 'Disponíveis' },
@@ -176,7 +188,7 @@
       return topo + '<div class="cartao">' + vazio('Nenhuma ferramenta encontrada', 'Ajuste a busca ou o filtro de situação.') + '</div>';
     }
 
-    const cartoes = lista.map(function (f) {
+    const cartoes = paginaLista.map(function (f) {
       const aberto = App.movimentoAberto(f.id);
       const ultimo = App.ultimoMovimento(f.id);
       const mec = ultimo ? App.mecanico(ultimo.mecanico_id) : null;
@@ -201,7 +213,25 @@
         '<button class="btn btn-neutro btn-pequeno" data-acao="historico-ferramenta" data-id="' + esc(f.id) + '">Histórico</button></div></article>';
     }).join('');
 
-    return topo + '<section class="grade-cartoes">' + cartoes + '</section>';
+    let paginacao = '';
+    if (totalPaginas > 1) {
+      const numeros = [];
+      for (let n = 1; n <= totalPaginas; n++) {
+        numeros.push('<button class="btn btn-pequeno ' + (n === pagina ? 'btn-primario' : 'btn-neutro') + '" data-acao="pagina-ferramentas" data-valor="' + n + '"' +
+          (n === pagina ? ' aria-current="page"' : '') + '>' + n + '</button>');
+      }
+      paginacao = '<nav class="paginacao" aria-label="Paginação das ferramentas">' +
+        '<span class="paginacao-info">Mostrando ' + (inicio + 1) + '–' + Math.min(inicio + POR_PAGINA, lista.length) +
+        ' de ' + lista.length + ' ferramentas</span>' +
+        '<button class="btn btn-neutro btn-pequeno" data-acao="pagina-ferramentas" data-valor="' + (pagina - 1) + '"' +
+        (pagina <= 1 ? ' disabled' : '') + '>Anterior</button>' +
+        numeros.join('') +
+        '<button class="btn btn-neutro btn-pequeno" data-acao="pagina-ferramentas" data-valor="' + (pagina + 1) + '"' +
+        (pagina >= totalPaginas ? ' disabled' : '') + '>Próxima</button>' +
+        '</nav>';
+    }
+
+    return topo + '<section class="grade-cartoes">' + cartoes + '</section>' + paginacao;
   }
 
   window.UI = {
