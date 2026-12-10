@@ -1,4 +1,4 @@
-// Utilidades e desenho das telas.
+/// Utilidades e desenho das telas.
 (function () {
   const App = window.App;
   const estado = App.estado;
@@ -8,6 +8,9 @@
     situacao: 'todas',
     ferramenta: '',
     mecanico: '',
+    ferramentaTexto: '',
+    mecanicoTexto: '',
+    data: '',
     situacaoHistorico: 'todas',
   };
 
@@ -45,6 +48,25 @@
   function hoje() {
     return new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
   }
+
+  function semAcento(texto) {
+    return String(texto == null ? '' : texto)
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  }
+
+  // Dia local (aaaa-mm-dd) de um horário gravado, para comparar com a data escolhida.
+  function diaLocal(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    const mes = String(d.getMonth() + 1).padStart(2, '0');
+    const dia = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + mes + '-' + dia;
+  }
+
+  const LUPA = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>';
 
   function vazio(titulo, texto) {
     return '<div class="vazio"><strong>' + esc(titulo) + '</strong>' + esc(texto) + '</div>';
@@ -241,35 +263,73 @@
       UI.seloSituacao(!m.devolucao) + '</div></div>';
   }
 
-  function historico() {
+  function textoFerramenta(f) { return [f.nome, f.codigo, f.categoria, f.local].join(' '); }
+  function textoMecanico(m) { return [m.nome, m.matricula, m.setor].join(' '); }
+
+  // Movimentações que passam pela busca de ferramenta, de mecânico, pela data
+  // e pela situação. Com uma opção escolhida na lista, vale o registro exato;
+  // com texto solto, vale o que o texto encontrar no cadastro.
+  function historicoFiltrado() {
     const f = UI.filtros;
-    const lista = estado.movimentacoes.filter(function (m) {
-      if (f.ferramenta && m.ferramenta_id !== f.ferramenta) return false;
-      if (f.mecanico && m.mecanico_id !== f.mecanico) return false;
+    const termoFerramenta = semAcento(f.ferramentaTexto.trim());
+    const termoMecanico = semAcento(f.mecanicoTexto.trim());
+    return estado.movimentacoes.filter(function (m) {
+      if (f.ferramenta && String(m.ferramenta_id) !== String(f.ferramenta)) return false;
+      if (!f.ferramenta && termoFerramenta) {
+        const ferr = App.ferramenta(m.ferramenta_id) || {};
+        if (semAcento(textoFerramenta(ferr)).indexOf(termoFerramenta) < 0) return false;
+      }
+      if (f.mecanico && String(m.mecanico_id) !== String(f.mecanico)) return false;
+      if (!f.mecanico && termoMecanico) {
+        const mec = App.mecanico(m.mecanico_id) || {};
+        if (semAcento(textoMecanico(mec)).indexOf(termoMecanico) < 0) return false;
+      }
+      if (f.data && diaLocal(m.saida) !== f.data && diaLocal(m.devolucao) !== f.data) return false;
       if (f.situacaoHistorico === 'abertas' && m.devolucao) return false;
       if (f.situacaoHistorico === 'encerradas' && !m.devolucao) return false;
       return true;
     });
+  }
+
+  function campoBuscaHistorico(tipo, rotulo, dica) {
+    const f = UI.filtros;
+    const lista = 'hist-' + tipo + '-opcoes';
+    return '<label class="campo-filtro"><span class="campo-filtro-rotulo">' + esc(rotulo) + '</span>' +
+      '<span class="caixa-busca"><span class="lupa" aria-hidden="true">' + LUPA + '</span>' +
+      '<input type="text" id="hist-' + tipo + '-busca" placeholder="' + esc(dica) + '" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="' + lista + '" value="' + esc(f[tipo + 'Texto']) + '" /></span>' +
+      '<ul class="opcoes" id="' + lista + '" role="listbox" hidden></ul></label>';
+  }
+
+  function historicoResultados() {
+    if (!estado.movimentacoes.length) {
+      return '<div class="cartao">' + UI.vazio('Sem movimentações', 'As saídas e devoluções aparecerão aqui.') + '</div>';
+    }
+    const lista = historicoFiltrado();
+    if (!lista.length) {
+      return '<div class="cartao">' + UI.vazio('Nenhum registro encontrado', 'Ajuste a busca, a data ou o filtro de situação.') + '</div>';
+    }
+    return '<p class="linha-meta resultado-contagem">' + lista.length + (lista.length === 1 ? ' registro encontrado' : ' registros encontrados') + '</p>' +
+      '<div class="cartao"><div class="lista">' + lista.map(linhaMovimentacao).join('') + '</div></div>';
+  }
+
+  function historico() {
+    const f = UI.filtros;
 
     const topo = '<div class="barra-secao"><h2>Movimentações</h2></div>' +
-      '<div class="filtros">' +
-      '<select id="filtro-ferramenta" aria-label="Filtrar por ferramenta"><option value="">Todas as ferramentas</option>' +
-      UI.opcoes(estado.ferramentas, f.ferramenta, function (x) { return x.nome; }) + '</select>' +
-      '<select id="filtro-mecanico" aria-label="Filtrar por mecânico"><option value="">Todos os mecânicos</option>' +
-      UI.opcoes(estado.mecanicos, f.mecanico, function (x) { return x.nome; }) + '</select>' +
+      '<div class="filtros filtros-historico">' +
+      campoBuscaHistorico('ferramenta', 'Ferramenta', 'Buscar por nome, código, categoria ou local') +
+      campoBuscaHistorico('mecanico', 'Mecânico', 'Buscar por nome, matrícula ou setor') +
+      '<label class="campo-filtro"><span class="campo-filtro-rotulo">Data</span>' +
+      '<input type="date" id="filtro-data-historico" aria-label="Filtrar por data" value="' + esc(f.data) + '" /></label>' +
+      '<label class="campo-filtro"><span class="campo-filtro-rotulo">Situação</span>' +
       '<select id="filtro-situacao-historico" aria-label="Filtrar por situação">' +
       '<option value="todas"' + (f.situacaoHistorico === 'todas' ? ' selected' : '') + '>Todas as situações</option>' +
       '<option value="abertas"' + (f.situacaoHistorico === 'abertas' ? ' selected' : '') + '>Em uso</option>' +
       '<option value="encerradas"' + (f.situacaoHistorico === 'encerradas' ? ' selected' : '') + '>Devolvidas</option>' +
-      '</select></div>';
+      '</select></label>' +
+      '<button class="btn btn-neutro btn-pequeno" data-acao="limpar-filtros-historico">Limpar filtros</button></div>';
 
-    if (!estado.movimentacoes.length) {
-      return topo + '<div class="cartao">' + UI.vazio('Sem movimentações', 'As saídas e devoluções aparecerão aqui.') + '</div>';
-    }
-    if (!lista.length) {
-      return topo + '<div class="cartao">' + UI.vazio('Nenhum registro encontrado', 'Ajuste os filtros para ver outras movimentações.') + '</div>';
-    }
-    return topo + '<div class="cartao"><div class="lista">' + lista.map(linhaMovimentacao).join('') + '</div></div>';
+    return topo + '<div id="historico-resultados">' + historicoResultados() + '</div>';
   }
 
   function historicoDaFerramenta(ferramentaId) {
@@ -307,6 +367,7 @@
   Object.assign(window.UI, {
     mecanicos: mecanicos,
     historico: historico,
+    historicoResultados: historicoResultados,
     historicoDaFerramenta: historicoDaFerramenta,
     atualizarChrome: atualizarChrome,
   });
