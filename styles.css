@@ -220,7 +220,14 @@ button, input, select { font: inherit; color: inherit; }
 .janela label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; }
 .janela input, .janela select {
   padding: 10px 12px; border: 1px solid var(--cinza-200); border-radius: 10px; background: var(--branco);
+  /* Fonte de 16px: no celular, campo menor que isso faz a tela dar zoom sozinha
+     quando a janela abre e o campo recebe o foco. O zoom por gesto continua livre. */
+  font-size: 16px;
 }
+/* Dentro das janelas, toques rápidos em botões não dão zoom por duplo toque. */
+.janela, .janela button { touch-action: manipulation; }
+/* Botões de ação (abrem janelas, mudam de página): sem zoom por duplo toque. */
+button[data-acao] { touch-action: manipulation; }
 .janela input:focus-visible, .janela select:focus-visible,
 .filtros input:focus-visible, .filtros select:focus-visible, .btn:focus-visible, .menu-item:focus-visible, .chip:focus-visible {
   outline: 2px solid var(--vermelho); outline-offset: 2px;
