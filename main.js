@@ -115,6 +115,49 @@
   }
 
   // ---------- Abertura das janelas ----------
+  // Ferramentas disponíveis na janela de saída e busca por texto.
+  let saidaDisponiveis = [];
+
+  function semAcento(texto) {
+    return String(texto == null ? '' : texto)
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  }
+
+  // Monta a lista de ferramentas conforme o texto digitado na busca.
+  // Sem argumento, mantém a ferramenta já escolhida se ela continuar na lista.
+  function filtrarFerramentasSaida(preferido) {
+    const campo = document.getElementById('saida-busca');
+    const select = document.getElementById('saida-ferramenta');
+    const dica = document.getElementById('saida-busca-dica');
+    if (!campo || !select || !dica) return;
+    const digitado = campo.value.trim();
+    const termo = semAcento(digitado);
+    const filtradas = termo
+      ? saidaDisponiveis.filter(function (f) {
+          return semAcento([f.nome, f.codigo, f.categoria, f.local].join(' ')).indexOf(termo) >= 0;
+        })
+      : saidaDisponiveis;
+
+    if (!filtradas.length) {
+      select.innerHTML = '<option value="" selected disabled>Nenhuma ferramenta encontrada</option>';
+      dica.textContent = 'Nenhuma ferramenta disponível para “' + digitado + '”.';
+      return;
+    }
+
+    const atual = preferido !== undefined ? preferido : select.value;
+    const manter = filtradas.find(function (f) { return String(f.id) === String(atual); });
+    select.innerHTML = UI.opcoes(
+      filtradas,
+      manter ? manter.id : filtradas[0].id,
+      function (f) { return f.nome + ' — ' + f.codigo; }
+    );
+    dica.textContent = termo
+      ? filtradas.length + (filtradas.length === 1 ? ' ferramenta encontrada' : ' ferramentas encontradas')
+      : saidaDisponiveis.length + (saidaDisponiveis.length === 1 ? ' ferramenta disponível' : ' ferramentas disponíveis');
+  }
+
   function abrirSaida(ferramentaId) {
     const disponiveis = estado.ferramentas.filter(function (f) { return !App.movimentoAberto(f.id); });
     if (!disponiveis.length) {
@@ -127,17 +170,16 @@
     }
     const form = document.getElementById('form-saida');
     form.reset();
-    document.getElementById('saida-ferramenta').innerHTML = UI.opcoes(
-      disponiveis,
-      ferramentaId || disponiveis[0].id,
-      function (f) { return f.nome + ' — ' + f.codigo; }
-    );
+    saidaDisponiveis = disponiveis;
+    document.getElementById('saida-busca').value = '';
+    filtrarFerramentasSaida(ferramentaId);
     document.getElementById('saida-mecanico').innerHTML = UI.opcoes(
       estado.mecanicos,
       estado.mecanicos[0].id,
       function (m) { return m.nome; }
     );
     abrir('dlg-saida');
+    document.getElementById('saida-busca').focus();
   }
 
   function abrirDevolucao(movimentacaoId) {
@@ -284,7 +326,9 @@
   });
 
   document.addEventListener('input', function (evento) {
-    if (evento.target.id === 'busca-ferramentas') {
+    if (evento.target.id === 'saida-busca') {
+      filtrarFerramentasSaida();
+    } else if (evento.target.id === 'busca-ferramentas') {
       UI.filtros.busca = evento.target.value;
       redesenharComFoco('busca-ferramentas');
     }

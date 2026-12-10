@@ -191,6 +191,7 @@ button, input, select { font: inherit; color: inherit; }
 .janela-resumo { background: var(--cinza-100); border-radius: 10px; padding: 12px; font-size: 14px; }
 .janela-acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 .janela-erro { color: var(--vermelho); font-size: 13px; font-weight: 600; }
+.janela-dica { color: var(--cinza-500); font-size: 12px; margin-top: -8px; }
 
 .aviso {
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 20;
