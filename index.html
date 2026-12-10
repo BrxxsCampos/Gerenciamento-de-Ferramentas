@@ -92,14 +92,15 @@
 
   <dialog id="dlg-ferramenta" class="janela">
     <form id="form-ferramenta" method="dialog">
-      <h2>Nova ferramenta</h2>
+      <h2 id="ferramenta-titulo">Nova ferramenta</h2>
+      <input type="hidden" name="id" />
       <label>Nome <input name="nome" required maxlength="80" /></label>
       <label>Código <input name="codigo" required maxlength="30" /></label>
       <label>Categoria <input name="categoria" maxlength="40" /></label>
       <label>Local <input name="local" maxlength="40" /></label>
       <div class="janela-acoes">
         <button type="button" class="btn btn-neutro" data-fechar>Cancelar</button>
-        <button type="submit" class="btn btn-primario">Cadastrar</button>
+        <button type="submit" class="btn btn-primario" id="ferramenta-salvar">Cadastrar</button>
       </div>
     </form>
   </dialog>

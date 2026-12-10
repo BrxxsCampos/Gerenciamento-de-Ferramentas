@@ -153,6 +153,23 @@
     abrir('dlg-devolucao');
   }
 
+  // Abre a janela de ferramenta: sem id, cadastro novo; com id, edição.
+  function abrirFerramenta(ferramentaId) {
+    const form = document.getElementById('form-ferramenta');
+    form.reset();
+    const f = ferramentaId ? App.ferramenta(ferramentaId) : null;
+    document.getElementById('ferramenta-titulo').textContent = f ? 'Editar ferramenta' : 'Nova ferramenta';
+    document.getElementById('ferramenta-salvar').textContent = f ? 'Salvar alterações' : 'Cadastrar';
+    if (f) {
+      form.elements.id.value = f.id;
+      form.elements.nome.value = f.nome || '';
+      form.elements.codigo.value = f.codigo || '';
+      form.elements.categoria.value = f.categoria || '';
+      form.elements.local.value = f.local || '';
+    }
+    abrir('dlg-ferramenta');
+  }
+
   function abrirHistorico(ferramentaId) {
     const dados = UI.historicoDaFerramenta(ferramentaId);
     document.getElementById('historico-titulo').textContent = dados.titulo;
@@ -200,16 +217,20 @@
       }, 'dlg-devolucao', 'Devolução registrada.');
     } else if (form.id === 'form-ferramenta') {
       evento.preventDefault();
+      const editando = texto('id');
+      const dadosFerramenta = {
+        nome: texto('nome'),
+        codigo: texto('codigo'),
+        categoria: texto('categoria'),
+        local: texto('local'),
+      };
       salvar(form, function () {
-        if (!texto('nome') || !texto('codigo')) throw new Error('Informe o nome e o código da ferramenta.');
-        if (jaExiste(estado.ferramentas, 'codigo', texto('codigo'))) throw new Error('Já existe uma ferramenta com este código.');
-        return App.criar('ferramentas', {
-          nome: texto('nome'),
-          codigo: texto('codigo'),
-          categoria: texto('categoria'),
-          local: texto('local'),
-        });
-      }, 'dlg-ferramenta', 'Ferramenta cadastrada.');
+        if (!dadosFerramenta.nome || !dadosFerramenta.codigo) throw new Error('Informe o nome e o código da ferramenta.');
+        const outras = estado.ferramentas.filter(function (f) { return f.id !== editando; });
+        if (jaExiste(outras, 'codigo', dadosFerramenta.codigo)) throw new Error('Já existe uma ferramenta com este código.');
+        if (editando) return App.atualizar('ferramentas', editando, dadosFerramenta);
+        return App.criar('ferramentas', dadosFerramenta);
+      }, 'dlg-ferramenta', editando ? 'Ferramenta atualizada.' : 'Ferramenta cadastrada.');
     } else if (form.id === 'form-mecanico') {
       evento.preventDefault();
       salvar(form, function () {
@@ -248,8 +269,9 @@
     } else if (acao === 'historico-ferramenta') {
       abrirHistorico(id);
     } else if (acao === 'nova-ferramenta') {
-      document.getElementById('form-ferramenta').reset();
-      abrir('dlg-ferramenta');
+      abrirFerramenta();
+    } else if (acao === 'editar-ferramenta') {
+      abrirFerramenta(id);
     } else if (acao === 'novo-mecanico') {
       document.getElementById('form-mecanico').reset();
       abrir('dlg-mecanico');
