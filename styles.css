@@ -158,6 +158,23 @@ button, input, select { font: inherit; color: inherit; }
 .item-info strong { display: block; }
 .item-lado { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 
+/* Janela de histórico da ferramenta: sem barra de rolagem horizontal.
+   O bloco com nome, mecânico, datas e observação pode encolher e quebrar o
+   texto em vez de passar da largura da janela; os selos quebram em duas
+   linhas se não couberem. Só a rolagem vertical existe, quando precisar. */
+#dlg-historico {
+  max-width: calc(100vw - 32px); max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-x: hidden; overflow-y: auto;
+}
+#dlg-historico > div, #historico-lista, #historico-lista .item { min-width: 0; max-width: 100%; }
+#historico-titulo { overflow-wrap: anywhere; }
+#historico-lista .item { align-items: flex-start; }
+#historico-lista .item > .item-lado:first-child { flex: 1 1 0; min-width: 0; flex-shrink: 1; }
+#historico-lista .item > .item-lado:last-child { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+#historico-lista .item-info { min-width: 0; }
+#historico-lista .item-info strong, #historico-lista .item-info .linha-meta { overflow-wrap: anywhere; }
+
 .iniciais {
   width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%;
   background: var(--preto); color: var(--branco);
@@ -286,6 +303,8 @@ button[data-acao] { touch-action: manipulation; }
   .cartao-numero { font-size: 24px; }
   .item { flex-direction: column; align-items: flex-start; }
   .item-lado { width: 100%; justify-content: space-between; }
+  /* Na janela de histórico os selos ficam lado a lado e quebram se preciso. */
+  #historico-lista .item > .item-lado:last-child { justify-content: flex-start; gap: 6px; }
   /* Cabeçalho de cartão (nome + selo de situação): o nome fica com o espaço
      que sobrar e o selo nunca é empurrado para fora da tela. */
   .cartao-cabecalho { flex-wrap: wrap; }
