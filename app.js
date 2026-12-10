@@ -182,7 +182,11 @@
     }
     // O registro novo entra no início para aparecer imediatamente na lista,
     // mesmo quando já existem muitos cadastros.
-    estado[tabela].unshift(linha);
+    // Evita duplicar o registro caso ele já esteja na lista em memória.
+    const jaNaLista = estado[tabela].some(function (item) {
+      return String(item.id) === String(linha.id);
+    });
+    if (!jaNaLista) estado[tabela].unshift(linha);
     if (!conectado) gravarLocal();
     return linha;
   }
