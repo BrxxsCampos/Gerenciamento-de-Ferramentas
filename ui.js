@@ -53,7 +53,7 @@
   function seloSituacao(aberto) {
     return aberto
       ? '<span class="selo selo-vermelho">Em uso</span>'
-      : '<span class="selo selo-preto">Disponível</span>';
+      : '<span class="selo selo-verde">Disponível</span>';
   }
 
   function opcoes(lista, selecionado, rotulo) {
