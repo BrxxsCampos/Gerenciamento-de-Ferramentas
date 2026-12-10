@@ -256,6 +256,9 @@
   document.addEventListener('submit', function (evento) {
     const form = evento.target;
     if (!form || !form.id) return;
+    // Impede o fechamento automático da janela antes de tratar o envio:
+    // sem isto, qualquer falha inesperada fecharia a janela sem mensagem alguma.
+    evento.preventDefault();
     const dados = new FormData(form);
     const texto = function (nome) { return String(dados.get(nome) || '').trim(); };
 
@@ -285,6 +288,15 @@
         if (jaExiste(outras, 'codigo', dadosFerramenta.codigo)) throw new Error('Já existe uma ferramenta com este código.');
         if (editando) return App.atualizar('ferramentas', editando, dadosFerramenta);
         const criada = await App.criar('ferramentas', dadosFerramenta);
+        const naLista = function () {
+          return estado.ferramentas.some(function (f) { return String(f.id) === String(criada.id); });
+        };
+        // Se o registro não entrou no estado, relê do banco antes de desenhar,
+        // para que lista e contagem mostrem o que foi realmente gravado.
+        if (!naLista()) await App.carregar();
+        if (!naLista()) {
+          throw new Error('A ferramenta foi enviada, mas não voltou na leitura do banco. Atualize a página para conferir.');
+        }
         // Um filtro antigo não pode esconder um cadastro que acabou de ser feito.
         UI.filtros.busca = '';
         UI.filtros.situacao = 'todas';
