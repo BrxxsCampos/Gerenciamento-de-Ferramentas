@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Controle de Ferramentas — Oficina</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="barra-lateral">
+      <div class="marca">
+        <span class="marca-icone" aria-hidden="true">⚙</span>
+        <div>
+          <strong>Oficina</strong>
+          <small>Controle de ferramentas</small>
+        </div>
+      </div>
+
+      <button class="btn btn-primario btn-bloco" data-acao="abrir-saida">Registrar saída</button>
+
+      <nav class="menu" aria-label="Navegação principal">
+        <button class="menu-item" data-pagina="painel">Painel</button>
+        <button class="menu-item" data-pagina="ferramentas">
+          Ferramentas <span class="contador" id="contador-uso">0</span>
+        </button>
+        <button class="menu-item" data-pagina="mecanicos">Mecânicos</button>
+        <button class="menu-item" data-pagina="historico">Histórico</button>
+      </nav>
+
+      <div class="rodape-lateral">
+        <p class="rodape-titulo" id="status-conexao">Verificando conexão…</p>
+        <p class="rodape-resumo" id="resumo-armario">—</p>
+      </div>
+    </aside>
+
+    <div class="coluna">
+      <header class="cabecalho">
+        <div>
+          <h1 id="titulo-pagina">Painel</h1>
+          <p class="cabecalho-data" id="data-hoje"></p>
+        </div>
+        <span class="selo selo-vermelho" id="selo-uso">0 em uso</span>
+      </header>
+
+      <main id="conteudo" class="conteudo" tabindex="-1">
+        <p class="carregando">Carregando…</p>
+      </main>
+    </div>
+
+    <nav class="barra-inferior" aria-label="Navegação principal">
+      <button class="menu-item" data-pagina="painel">Painel</button>
+      <button class="menu-item" data-pagina="ferramentas">Ferramentas</button>
+      <button class="menu-item" data-pagina="mecanicos">Mecânicos</button>
+      <button class="menu-item" data-pagina="historico">Histórico</button>
+    </nav>
+  </div>
+
+  <dialog id="dlg-saida" class="janela">
+    <form id="form-saida" method="dialog">
+      <h2>Registrar saída</h2>
+      <label>Ferramenta
+        <select name="ferramenta_id" id="saida-ferramenta" required></select>
+      </label>
+      <label>Mecânico
+        <select name="mecanico_id" id="saida-mecanico" required></select>
+      </label>
+      <label>Observação
+        <input name="observacao" maxlength="140" placeholder="Opcional" />
+      </label>
+      <div class="janela-acoes">
+        <button type="button" class="btn btn-neutro" data-fechar>Cancelar</button>
+        <button type="submit" class="btn btn-primario">Confirmar saída</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-devolucao" class="janela">
+    <form id="form-devolucao" method="dialog">
+      <h2>Registrar devolução</h2>
+      <p class="janela-resumo" id="devolucao-resumo"></p>
+      <input type="hidden" name="movimentacao_id" />
+      <label>Observação
+        <input name="observacao" maxlength="140" placeholder="Opcional" />
+      </label>
+      <div class="janela-acoes">
+        <button type="button" class="btn btn-neutro" data-fechar>Cancelar</button>
+        <button type="submit" class="btn btn-primario">Confirmar devolução</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-ferramenta" class="janela">
+    <form id="form-ferramenta" method="dialog">
+      <h2>Nova ferramenta</h2>
+      <label>Nome <input name="nome" required maxlength="80" /></label>
+      <label>Código <input name="codigo" required maxlength="30" /></label>
+      <label>Categoria <input name="categoria" maxlength="40" /></label>
+      <label>Local <input name="local" maxlength="40" /></label>
+      <div class="janela-acoes">
+        <button type="button" class="btn btn-neutro" data-fechar>Cancelar</button>
+        <button type="submit" class="btn btn-primario">Cadastrar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-mecanico" class="janela">
+    <form id="form-mecanico" method="dialog">
+      <h2>Novo mecânico</h2>
+      <label>Nome <input name="nome" required maxlength="80" /></label>
+      <label>Matrícula <input name="matricula" required maxlength="30" /></label>
+      <label>Setor <input name="setor" maxlength="40" /></label>
+      <div class="janela-acoes">
+        <button type="button" class="btn btn-neutro" data-fechar>Cancelar</button>
+        <button type="submit" class="btn btn-primario">Cadastrar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-historico" class="janela janela-larga">
+    <div>
+      <h2 id="historico-titulo">Histórico da ferramenta</h2>
+      <div id="historico-lista" class="lista"></div>
+      <div class="janela-acoes">
+        <button type="button" class="btn btn-neutro" data-fechar>Fechar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script src="ui.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
