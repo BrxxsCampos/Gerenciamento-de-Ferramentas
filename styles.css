@@ -138,7 +138,10 @@ button, input, select { font: inherit; color: inherit; }
 .linha-meta { color: var(--cinza-500); font-size: 13px; margin-top: 4px; }
 .bloco-usuario { background: var(--cinza-100); border-radius: 10px; padding: 10px 12px; margin: 12px 0; font-size: 13px; }
 .bloco-usuario strong { display: block; }
-.bloco-usuario.em-uso { background: #fdecec; }
+.bloco-usuario.em-uso { background: #fdecec; border-left: 4px solid var(--vermelho); }
+/* Nome de quem está com a ferramenta agora: em destaque. */
+.nome-destaque { display: block; font-size: 16px; font-weight: 800; color: var(--vermelho); margin: 2px 0 4px; }
+.linha-meta .nome-destaque { display: inline; font-size: 14px; }
 .bloco-usuario .rotulo { color: var(--cinza-500); font-size: 12px; }
 
 .acoes { display: flex; flex-wrap: wrap; gap: 8px; }

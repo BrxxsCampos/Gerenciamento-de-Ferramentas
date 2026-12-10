@@ -116,7 +116,7 @@
             '<div class="item-lado" style="justify-content:flex-start">' +
               '<span class="iniciais">' + esc(iniciais(mec.nome)) + '</span>' +
               '<div class="item-info"><strong>' + esc(f.nome || 'Ferramenta removida') + '</strong>' +
-              '<span class="linha-meta">' + esc(mec.nome || 'Mecânico removido') + ' · ' + esc(f.codigo || '') + '</span></div>' +
+              '<span class="linha-meta"><strong class="nome-destaque">' + esc(mec.nome || 'Mecânico removido') + '</strong> · ' + esc(f.codigo || '') + '</span></div>' +
             '</div>' +
             '<div class="item-lado"><span class="selo selo-borda">' + esc(duracao(m.saida)) + '</span>' +
             '<button class="btn btn-primario btn-pequeno" data-acao="devolver" data-id="' + esc(m.id) + '">Devolver</button></div>' +
@@ -182,7 +182,7 @@
       const mec = ultimo ? App.mecanico(ultimo.mecanico_id) : null;
       let bloco;
       if (aberto && mec) {
-        bloco = '<div class="bloco-usuario em-uso"><span class="rotulo">Com agora</span><strong>' + esc(mec.nome) + '</strong>' +
+        bloco = '<div class="bloco-usuario em-uso"><span class="rotulo">Com agora</span><strong class="nome-destaque">' + esc(mec.nome) + '</strong>' +
           'desde ' + esc(dataHora(aberto.saida)) + '</div>';
       } else if (ultimo && mec) {
         bloco = '<div class="bloco-usuario"><span class="rotulo">Último usuário</span><strong>' + esc(mec.nome) + '</strong>' +
