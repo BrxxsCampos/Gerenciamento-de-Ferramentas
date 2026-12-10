@@ -59,9 +59,13 @@
   <dialog id="dlg-saida" class="janela">
     <form id="form-saida" method="dialog">
       <h2>Registrar saída</h2>
+      <label>Buscar ferramenta
+        <input type="search" id="saida-busca" placeholder="Digite nome, código, categoria ou local" autocomplete="off" />
+      </label>
       <label>Ferramenta
         <select name="ferramenta_id" id="saida-ferramenta" required></select>
       </label>
+      <p class="janela-dica" id="saida-busca-dica" aria-live="polite"></p>
       <label>Mecânico
         <select name="mecanico_id" id="saida-mecanico" required></select>
       </label>
