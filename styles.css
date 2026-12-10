@@ -201,6 +201,24 @@ button, input, select { font: inherit; color: inherit; }
 .filtros input:focus-visible, .filtros select:focus-visible, .btn:focus-visible, .menu-item:focus-visible, .chip:focus-visible {
   outline: 2px solid var(--vermelho); outline-offset: 2px;
 }
+/* Campo com lupa dentro da própria caixa e lista de opções abaixo. */
+.caixa-busca { position: relative; display: block; }
+.caixa-busca .lupa {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  display: grid; place-items: center; color: var(--cinza-500); pointer-events: none;
+}
+.caixa-busca input[type="text"] { width: 100%; padding-left: 38px; }
+.opcoes {
+  list-style: none; margin: 0; padding: 4px; max-height: 220px; overflow-y: auto;
+  border: 1px solid var(--cinza-200); border-radius: 10px; background: var(--branco);
+  box-shadow: var(--sombra); font-weight: 500;
+}
+.opcoes li { padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+.opcoes li:hover, .opcoes li.ativo { background: var(--cinza-100); }
+.opcoes li[aria-selected="true"] { font-weight: 700; }
+.opcoes li.opcao-vazia { color: var(--cinza-500); cursor: default; }
+.opcoes li.opcao-vazia:hover { background: transparent; }
+
 .janela-resumo { background: var(--cinza-100); border-radius: 10px; padding: 12px; font-size: 14px; }
 .janela-acoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 .janela-erro { color: var(--vermelho); font-size: 13px; font-weight: 600; }

@@ -59,15 +59,22 @@
   <dialog id="dlg-saida" class="janela">
     <form id="form-saida" method="dialog">
       <h2>Registrar saída</h2>
-      <label>Buscar ferramenta
-        <input type="search" id="saida-busca" placeholder="Digite nome, código, categoria ou local" autocomplete="off" />
-      </label>
       <label>Ferramenta
-        <select name="ferramenta_id" id="saida-ferramenta" required></select>
+        <span class="caixa-busca">
+          <span class="lupa" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></span>
+          <input type="text" id="saida-ferramenta-busca" placeholder="Digite nome, código, categoria ou local" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="saida-ferramenta-opcoes" />
+          <input type="hidden" name="ferramenta_id" id="saida-ferramenta" />
+        </span>
+        <ul class="opcoes" id="saida-ferramenta-opcoes" role="listbox" hidden></ul>
       </label>
       <p class="janela-dica" id="saida-busca-dica" aria-live="polite"></p>
       <label>Mecânico
-        <select name="mecanico_id" id="saida-mecanico" required></select>
+        <span class="caixa-busca">
+          <span class="lupa" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></span>
+          <input type="text" id="saida-mecanico-busca" placeholder="Digite o nome do mecânico" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="saida-mecanico-opcoes" />
+          <input type="hidden" name="mecanico_id" id="saida-mecanico" />
+        </span>
+        <ul class="opcoes" id="saida-mecanico-opcoes" role="listbox" hidden></ul>
       </label>
       <label>Observação
         <input name="observacao" maxlength="140" placeholder="Opcional" />

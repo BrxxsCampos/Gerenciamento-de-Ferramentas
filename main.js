@@ -115,7 +115,8 @@
   }
 
   // ---------- Abertura das janelas ----------
-  // Ferramentas disponíveis na janela de saída e busca por texto.
+  // Caixas de busca da janela de saída: a lupa fica dentro do próprio campo
+  // e as opções aparecem à medida que o texto é digitado.
   let saidaDisponiveis = [];
 
   function semAcento(texto) {
@@ -125,38 +126,136 @@
       .toLowerCase();
   }
 
-  // Monta a lista de ferramentas conforme o texto digitado na busca.
-  // Sem argumento, mantém a ferramenta já escolhida se ela continuar na lista.
-  function filtrarFerramentasSaida(preferido) {
-    const campo = document.getElementById('saida-busca');
-    const select = document.getElementById('saida-ferramenta');
-    const dica = document.getElementById('saida-busca-dica');
-    if (!campo || !select || !dica) return;
-    const digitado = campo.value.trim();
-    const termo = semAcento(digitado);
-    const filtradas = termo
-      ? saidaDisponiveis.filter(function (f) {
-          return semAcento([f.nome, f.codigo, f.categoria, f.local].join(' ')).indexOf(termo) >= 0;
-        })
-      : saidaDisponiveis;
+  function montarBusca(cfg) {
+    const campo = document.getElementById(cfg.campo);
+    const oculto = document.getElementById(cfg.oculto);
+    const lista = document.getElementById(cfg.lista);
+    const dica = cfg.dica ? document.getElementById(cfg.dica) : null;
+    if (!campo || !oculto || !lista) return null;
+    let itens = [];
+    let ativo = -1;
 
-    if (!filtradas.length) {
-      select.innerHTML = '<option value="" selected disabled>Nenhuma ferramenta encontrada</option>';
-      dica.textContent = 'Nenhuma ferramenta disponível para “' + digitado + '”.';
-      return;
+    function selecionado() {
+      return cfg.itens().find(function (item) { return String(item.id) === String(oculto.value); }) || null;
     }
 
-    const atual = preferido !== undefined ? preferido : select.value;
-    const manter = filtradas.find(function (f) { return String(f.id) === String(atual); });
-    select.innerHTML = UI.opcoes(
-      filtradas,
-      manter ? manter.id : filtradas[0].id,
-      function (f) { return f.nome + ' — ' + f.codigo; }
-    );
-    dica.textContent = termo
-      ? filtradas.length + (filtradas.length === 1 ? ' ferramenta encontrada' : ' ferramentas encontradas')
-      : saidaDisponiveis.length + (saidaDisponiveis.length === 1 ? ' ferramenta disponível' : ' ferramentas disponíveis');
+    function filtrar() {
+      const atual = selecionado();
+      const digitado = campo.value.trim();
+      // Com uma opção já escolhida, o campo mostra o nome dela: a lista volta
+      // a trazer todas as opções em vez de filtrar pelo próprio nome.
+      const termo = atual && campo.value === cfg.rotulo(atual) ? '' : semAcento(digitado);
+      itens = cfg.itens().filter(function (item) {
+        return !termo || semAcento(cfg.texto(item)).indexOf(termo) >= 0;
+      });
+      ativo = -1;
+      return itens;
+    }
+
+    function desenharLista() {
+      if (!itens.length) {
+        lista.innerHTML = '<li class="opcao-vazia">Nenhuma opção encontrada</li>';
+      } else {
+        lista.innerHTML = itens.map(function (item, indice) {
+          const marcado = String(item.id) === String(oculto.value);
+          return '<li role="option" data-indice="' + indice + '"' +
+            (indice === ativo ? ' class="ativo"' : '') +
+            ' aria-selected="' + (marcado ? 'true' : 'false') + '">' +
+            UI.esc(cfg.rotulo(item)) + '</li>';
+        }).join('');
+      }
+      lista.hidden = false;
+      campo.setAttribute('aria-expanded', 'true');
+      if (dica) {
+        dica.textContent = itens.length
+          ? itens.length + (itens.length === 1 ? ' opção' : ' opções')
+          : 'Nenhuma opção para “' + campo.value.trim() + '”.';
+      }
+    }
+
+    function fecharLista() {
+      lista.hidden = true;
+      campo.setAttribute('aria-expanded', 'false');
+      ativo = -1;
+    }
+
+    function escolher(indice) {
+      const item = itens[indice];
+      if (!item) return;
+      oculto.value = item.id;
+      campo.value = cfg.rotulo(item);
+      fecharLista();
+      if (dica) dica.textContent = '';
+    }
+
+    function limpar() {
+      campo.value = '';
+      oculto.value = '';
+      itens = [];
+      ativo = -1;
+      fecharLista();
+      if (dica) dica.textContent = '';
+    }
+
+    function definir(id) {
+      const item = cfg.itens().find(function (x) { return String(x.id) === String(id); });
+      limpar();
+      if (item) {
+        oculto.value = item.id;
+        campo.value = cfg.rotulo(item);
+      }
+    }
+
+    campo.addEventListener('input', function () {
+      const atual = selecionado();
+      if (atual && campo.value !== cfg.rotulo(atual)) oculto.value = '';
+      filtrar();
+      desenharLista();
+    });
+    campo.addEventListener('focus', function () { filtrar(); desenharLista(); });
+    campo.addEventListener('blur', function () { setTimeout(fecharLista, 150); });
+    campo.addEventListener('keydown', function (evento) {
+      if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
+        evento.preventDefault();
+        if (lista.hidden) { filtrar(); desenharLista(); }
+        if (!itens.length) return;
+        ativo = evento.key === 'ArrowDown'
+          ? (ativo + 1) % itens.length
+          : (ativo - 1 + itens.length) % itens.length;
+        desenharLista();
+      } else if (evento.key === 'Enter') {
+        if (!lista.hidden && ativo >= 0) { evento.preventDefault(); escolher(ativo); }
+      } else if (evento.key === 'Escape') {
+        fecharLista();
+      }
+    });
+    lista.addEventListener('mousedown', function (evento) { evento.preventDefault(); });
+    lista.addEventListener('click', function (evento) {
+      const opcao = evento.target.closest('[data-indice]');
+      if (opcao) escolher(Number(opcao.dataset.indice));
+    });
+
+    return { definir: definir, limpar: limpar, campo: campo };
   }
+
+  const buscaFerramenta = montarBusca({
+    campo: 'saida-ferramenta-busca',
+    oculto: 'saida-ferramenta',
+    lista: 'saida-ferramenta-opcoes',
+    dica: 'saida-busca-dica',
+    itens: function () { return saidaDisponiveis; },
+    rotulo: function (f) { return f.nome + ' — ' + f.codigo; },
+    texto: function (f) { return [f.nome, f.codigo, f.categoria, f.local].join(' '); },
+  });
+
+  const buscaMecanico = montarBusca({
+    campo: 'saida-mecanico-busca',
+    oculto: 'saida-mecanico',
+    lista: 'saida-mecanico-opcoes',
+    itens: function () { return estado.mecanicos; },
+    rotulo: function (m) { return m.nome; },
+    texto: function (m) { return [m.nome, m.matricula, m.setor].join(' '); },
+  });
 
   function abrirSaida(ferramentaId) {
     const disponiveis = estado.ferramentas.filter(function (f) { return !App.movimentoAberto(f.id); });
@@ -171,15 +270,10 @@
     const form = document.getElementById('form-saida');
     form.reset();
     saidaDisponiveis = disponiveis;
-    document.getElementById('saida-busca').value = '';
-    filtrarFerramentasSaida(ferramentaId);
-    document.getElementById('saida-mecanico').innerHTML = UI.opcoes(
-      estado.mecanicos,
-      estado.mecanicos[0].id,
-      function (m) { return m.nome; }
-    );
+    buscaFerramenta.definir(ferramentaId);
+    buscaMecanico.limpar();
     abrir('dlg-saida');
-    document.getElementById('saida-busca').focus();
+    buscaFerramenta.campo.focus();
   }
 
   function abrirDevolucao(movimentacaoId) {
@@ -428,9 +522,7 @@
   });
 
   document.addEventListener('input', function (evento) {
-    if (evento.target.id === 'saida-busca') {
-      filtrarFerramentasSaida();
-    } else if (evento.target.id === 'busca-ferramentas') {
+    if (evento.target.id === 'busca-ferramentas') {
       UI.filtros.busca = evento.target.value;
       redesenharComFoco('busca-ferramentas');
     }
