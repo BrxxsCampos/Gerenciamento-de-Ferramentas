@@ -1,0 +1,298 @@
+// Ligação entre o menu, as telas e os dados.
+(function () {
+  const App = window.App;
+  const UI = window.UI;
+  const estado = App.estado;
+
+  const PAGINAS = {
+    painel: 'Painel',
+    ferramentas: 'Ferramentas',
+    mecanicos: 'Mecânicos',
+    historico: 'Histórico',
+  };
+
+  const conteudo = document.getElementById('conteudo');
+  const titulo = document.getElementById('titulo-pagina');
+  const aviso = document.getElementById('aviso');
+  let paginaAtual = 'painel';
+  let temporizadorAviso = null;
+
+  // ---------- Avisos ----------
+  function mostrarAviso(texto, erro) {
+    aviso.textContent = texto;
+    aviso.classList.toggle('erro', Boolean(erro));
+    aviso.hidden = false;
+    clearTimeout(temporizadorAviso);
+    temporizadorAviso = setTimeout(function () { aviso.hidden = true; }, erro ? 6000 : 3500);
+  }
+
+  function erroNaJanela(texto) {
+    const aberta = document.querySelector('dialog[open]');
+    if (!aberta) {
+      mostrarAviso(texto, true);
+      return;
+    }
+    let caixa = aberta.querySelector('.janela-erro');
+    if (!caixa) {
+      caixa = document.createElement('p');
+      caixa.className = 'janela-erro';
+      caixa.setAttribute('role', 'alert');
+      const acoes = aberta.querySelector('.janela-acoes');
+      acoes.parentNode.insertBefore(caixa, acoes);
+    }
+    caixa.textContent = texto;
+  }
+
+  // ---------- Janelas ----------
+  function abrir(id) {
+    const janela = document.getElementById(id);
+    if (!janela) return;
+    const caixa = janela.querySelector('.janela-erro');
+    if (caixa) caixa.remove();
+    if (typeof janela.showModal === 'function') janela.showModal();
+    else janela.setAttribute('open', '');
+  }
+
+  function fechar(id) {
+    const janela = document.getElementById(id);
+    if (!janela) return;
+    if (typeof janela.close === 'function') janela.close();
+    else janela.removeAttribute('open');
+  }
+
+  // ---------- Navegação e desenho ----------
+  function paginaDaUrl() {
+    const nome = String(location.pathname || '/').replace(/^\/+|\/+$/g, '').split('/')[0];
+    return PAGINAS[nome] ? nome : 'painel';
+  }
+
+  function irPara(pagina, gravarUrl) {
+    if (!PAGINAS[pagina]) pagina = 'painel';
+    paginaAtual = pagina;
+    if (gravarUrl !== false) {
+      const caminho = pagina === 'painel' ? '/' : '/' + pagina;
+      if (location.pathname !== caminho) {
+        try { history.pushState({ pagina: pagina }, '', caminho); } catch (e) { /* sem histórico */ }
+      }
+    }
+    desenhar();
+  }
+
+  function blocoDeErro() {
+    return '<div class="cartao">' +
+      UI.vazio('Não foi possível ler os dados', estado.erro) +
+      '<div class="janela-acoes"><button class="btn btn-neutro" data-acao="recarregar">Tentar de novo</button></div>' +
+      '</div>';
+  }
+
+  function desenhar() {
+    const nome = PAGINAS[paginaAtual];
+    titulo.textContent = nome;
+    document.title = nome + ' — Controle de Ferramentas';
+    if (estado.carregando) {
+      conteudo.innerHTML = '<p class="carregando">Carregando…</p>';
+      document.getElementById('status-conexao').textContent = 'Verificando conexão…';
+      document.getElementById('resumo-armario').textContent = '—';
+    } else {
+      conteudo.innerHTML = estado.erro ? blocoDeErro() : UI[paginaAtual]();
+      UI.atualizarChrome(paginaAtual);
+    }
+    document.querySelectorAll('[data-pagina]').forEach(function (botao) {
+      botao.classList.toggle('ativo', botao.dataset.pagina === paginaAtual);
+    });
+  }
+
+  function redesenharComFoco(id) {
+    const anterior = document.getElementById(id);
+    const posicao = anterior && typeof anterior.selectionStart === 'number' ? anterior.selectionStart : null;
+    desenhar();
+    const novo = document.getElementById(id);
+    if (!novo) return;
+    novo.focus();
+    if (posicao !== null && novo.setSelectionRange) {
+      try { novo.setSelectionRange(posicao, posicao); } catch (e) { /* campo sem cursor */ }
+    }
+  }
+
+  // ---------- Abertura das janelas ----------
+  function abrirSaida(ferramentaId) {
+    const disponiveis = estado.ferramentas.filter(function (f) { return !App.movimentoAberto(f.id); });
+    if (!disponiveis.length) {
+      mostrarAviso('Não há ferramenta disponível para emprestar.', true);
+      return;
+    }
+    if (!estado.mecanicos.length) {
+      mostrarAviso('Cadastre um mecânico antes de registrar uma saída.', true);
+      return;
+    }
+    const form = document.getElementById('form-saida');
+    form.reset();
+    document.getElementById('saida-ferramenta').innerHTML = UI.opcoes(
+      disponiveis,
+      ferramentaId || disponiveis[0].id,
+      function (f) { return f.nome + ' — ' + f.codigo; }
+    );
+    document.getElementById('saida-mecanico').innerHTML = UI.opcoes(
+      estado.mecanicos,
+      estado.mecanicos[0].id,
+      function (m) { return m.nome; }
+    );
+    abrir('dlg-saida');
+  }
+
+  function abrirDevolucao(movimentacaoId) {
+    const mov = estado.movimentacoes.find(function (m) { return m.id === movimentacaoId; });
+    if (!mov) return;
+    const f = App.ferramenta(mov.ferramenta_id) || {};
+    const mec = App.mecanico(mov.mecanico_id) || {};
+    const form = document.getElementById('form-devolucao');
+    form.reset();
+    form.elements.movimentacao_id.value = mov.id;
+    document.getElementById('devolucao-resumo').textContent =
+      (f.nome || 'Ferramenta') + ' — ' + (mec.nome || 'Mecânico') + ' · saída em ' + UI.dataHora(mov.saida);
+    abrir('dlg-devolucao');
+  }
+
+  function abrirHistorico(ferramentaId) {
+    const dados = UI.historicoDaFerramenta(ferramentaId);
+    document.getElementById('historico-titulo').textContent = dados.titulo;
+    document.getElementById('historico-lista').innerHTML = dados.html;
+    abrir('dlg-historico');
+  }
+
+  // ---------- Gravação ----------
+  async function salvar(form, acao, idJanela, mensagem) {
+    const botoes = form.querySelectorAll('button');
+    botoes.forEach(function (botao) { botao.disabled = true; });
+    try {
+      await acao();
+      fechar(idJanela);
+      desenhar();
+      mostrarAviso(mensagem);
+    } catch (e) {
+      erroNaJanela(e.message || 'Não foi possível gravar.');
+    } finally {
+      botoes.forEach(function (botao) { botao.disabled = false; });
+    }
+  }
+
+  function jaExiste(lista, campo, valor) {
+    const alvo = valor.toLowerCase();
+    return lista.some(function (item) { return String(item[campo] || '').toLowerCase() === alvo; });
+  }
+
+  document.addEventListener('submit', function (evento) {
+    const form = evento.target;
+    if (!form || !form.id) return;
+    const dados = new FormData(form);
+    const texto = function (nome) { return String(dados.get(nome) || '').trim(); };
+
+    if (form.id === 'form-saida') {
+      evento.preventDefault();
+      salvar(form, function () {
+        if (!texto('ferramenta_id') || !texto('mecanico_id')) throw new Error('Escolha a ferramenta e o mecânico.');
+        return App.registrarSaida(texto('ferramenta_id'), texto('mecanico_id'), texto('observacao'));
+      }, 'dlg-saida', 'Saída registrada.');
+    } else if (form.id === 'form-devolucao') {
+      evento.preventDefault();
+      salvar(form, function () {
+        return App.registrarDevolucao(texto('movimentacao_id'), texto('observacao'));
+      }, 'dlg-devolucao', 'Devolução registrada.');
+    } else if (form.id === 'form-ferramenta') {
+      evento.preventDefault();
+      salvar(form, function () {
+        if (!texto('nome') || !texto('codigo')) throw new Error('Informe o nome e o código da ferramenta.');
+        if (jaExiste(estado.ferramentas, 'codigo', texto('codigo'))) throw new Error('Já existe uma ferramenta com este código.');
+        return App.criar('ferramentas', {
+          nome: texto('nome'),
+          codigo: texto('codigo'),
+          categoria: texto('categoria'),
+          local: texto('local'),
+        });
+      }, 'dlg-ferramenta', 'Ferramenta cadastrada.');
+    } else if (form.id === 'form-mecanico') {
+      evento.preventDefault();
+      salvar(form, function () {
+        if (!texto('nome') || !texto('matricula')) throw new Error('Informe o nome e a matrícula do mecânico.');
+        if (jaExiste(estado.mecanicos, 'matricula', texto('matricula'))) throw new Error('Já existe um mecânico com esta matrícula.');
+        return App.criar('mecanicos', {
+          nome: texto('nome'),
+          matricula: texto('matricula'),
+          setor: texto('setor'),
+        });
+      }, 'dlg-mecanico', 'Mecânico cadastrado.');
+    }
+  });
+
+  // ---------- Cliques, digitação e filtros ----------
+  document.addEventListener('click', function (evento) {
+    const alvo = evento.target.closest('[data-pagina], [data-acao], [data-fechar]');
+    if (!alvo) return;
+
+    if (alvo.hasAttribute('data-pagina')) {
+      irPara(alvo.dataset.pagina);
+      return;
+    }
+    if (alvo.hasAttribute('data-fechar')) {
+      const janela = alvo.closest('dialog');
+      if (janela) janela.close();
+      return;
+    }
+
+    const acao = alvo.dataset.acao;
+    const id = alvo.dataset.id;
+    if (acao === 'abrir-saida' || acao === 'emprestar') {
+      abrirSaida(id);
+    } else if (acao === 'devolver') {
+      abrirDevolucao(id);
+    } else if (acao === 'historico-ferramenta') {
+      abrirHistorico(id);
+    } else if (acao === 'nova-ferramenta') {
+      document.getElementById('form-ferramenta').reset();
+      abrir('dlg-ferramenta');
+    } else if (acao === 'novo-mecanico') {
+      document.getElementById('form-mecanico').reset();
+      abrir('dlg-mecanico');
+    } else if (acao === 'filtrar-situacao') {
+      UI.filtros.situacao = alvo.dataset.valor;
+      desenhar();
+    } else if (acao === 'recarregar') {
+      iniciar();
+    }
+  });
+
+  document.addEventListener('input', function (evento) {
+    if (evento.target.id === 'busca-ferramentas') {
+      UI.filtros.busca = evento.target.value;
+      redesenharComFoco('busca-ferramentas');
+    }
+  });
+
+  document.addEventListener('change', function (evento) {
+    const id = evento.target.id;
+    if (id === 'filtro-ferramenta') {
+      UI.filtros.ferramenta = evento.target.value;
+    } else if (id === 'filtro-mecanico') {
+      UI.filtros.mecanico = evento.target.value;
+    } else if (id === 'filtro-situacao-historico') {
+      UI.filtros.situacaoHistorico = evento.target.value;
+    } else {
+      return;
+    }
+    redesenharComFoco(id);
+  });
+
+  window.addEventListener('popstate', function () {
+    irPara(paginaDaUrl(), false);
+  });
+
+  // ---------- Início ----------
+  async function iniciar() {
+    desenhar();
+    await App.carregar();
+    desenhar();
+  }
+
+  irPara(paginaDaUrl(), false);
+  iniciar();
+})();
