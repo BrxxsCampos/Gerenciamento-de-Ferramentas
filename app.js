@@ -171,6 +171,19 @@
     return linha;
   }
 
+  async function atualizar(tabela, id, dados) {
+    const atual = estado[tabela].find(function (item) { return item.id === id; });
+    if (!atual) throw new Error('Registro não encontrado.');
+    if (conectado) {
+      const linha = await atualizarRemoto(tabela, id, dados);
+      Object.assign(atual, linha || dados);
+    } else {
+      Object.assign(atual, dados);
+      gravarLocal();
+    }
+    return atual;
+  }
+
   async function registrarSaida(ferramentaId, mecanicoId, observacao) {
     if (movimentoAberto(ferramentaId)) {
       throw new Error('Esta ferramenta já está em uso.');
@@ -204,6 +217,7 @@
     estado: estado,
     carregar: carregar,
     criar: criar,
+    atualizar: atualizar,
     registrarSaida: registrarSaida,
     registrarDevolucao: registrarDevolucao,
     movimentoAberto: movimentoAberto,

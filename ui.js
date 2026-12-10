@@ -175,6 +175,7 @@
         '<p class="linha-meta">' + esc(f.codigo) + (f.categoria ? ' · ' + esc(f.categoria) : '') + (f.local ? ' · ' + esc(f.local) : '') + '</p></div>' +
         seloSituacao(aberto) + '</div>' + bloco +
         '<div class="acoes">' + acaoPrincipal +
+        '<button class="btn btn-neutro btn-pequeno" data-acao="editar-ferramenta" data-id="' + esc(f.id) + '">Editar</button>' +
         '<button class="btn btn-neutro btn-pequeno" data-acao="historico-ferramenta" data-id="' + esc(f.id) + '">Histórico</button></div></article>';
     }).join('');
 
