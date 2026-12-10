@@ -1,1 +1,34 @@
+# Controle de Ferramentas — Oficina
 
+Aplicação estática (HTML, CSS e JavaScript) que registra ferramentas, mecânicos,
+saídas e devoluções. Os dados ficam no Supabase; sem banco configurado, o app
+usa o armazenamento do navegador.
+
+## Conexão com o banco
+
+A configuração fica em `config.js`:
+
+- `url`: Project URL do projeto Supabase (Project Settings → API).
+- `chave`: chave pública (anon / publishable). Ela não dá acesso administrativo:
+  vale o que as permissões do banco autorizarem.
+
+Não coloque chaves de serviço (secret / service_role) neste arquivo.
+
+## Histórico do problema "não tem conexão com banco de dados"
+
+Causa: em `config.js`, o campo `url` estava vazio. O app considera o banco
+configurado só quando tem endereço e chave; com o endereço vazio ele entrava no
+modo local e mostrava "Sem banco configurado — dados salvos neste navegador".
+
+Correção: o endereço do projeto foi preenchido e a leitura do campo passou a
+ser validada. Hoje, quando o endereço não começa com `http://` ou `https://`, ou
+quando falta a chave, o app mostra a explicação na tela em vez de cair para o
+modo local sem avisar.
+
+## Erros tratados
+
+- Sem rede ou endereço errado: "Não foi possível alcançar o banco de dados…".
+- Acesso recusado (401 / 403): orienta a conferir a chave pública e as permissões.
+- Tabela ausente (404): orienta a conferir se o esquema foi criado.
+- Em qualquer falha de leitura, o rodapé do menu mostra "Falha na conexão com o
+  banco de dados" e a tela exibe o botão "Tentar de novo".

@@ -1,8 +1,16 @@
 // Camada de dados: Supabase quando configurado, navegador como alternativa.
 (function () {
   const cfg = window.CONFIG_SUPABASE || {};
-  const url = String(cfg.url || '').trim().replace(/\/+$/, '');
+  const urlDigitada = String(cfg.url || '').trim().replace(/\/+$/, '');
   const chave = String(cfg.chave || '').trim();
+  // Endereço válido: precisa começar com http:// ou https://.
+  const url = /^https?:\/\/\S+$/i.test(urlDigitada) ? urlDigitada : '';
+  let erroConfig = '';
+  if (urlDigitada && !url) {
+    erroConfig = 'O endereço do banco está incompleto: ele deve começar com https://.';
+  } else if (url && !chave) {
+    erroConfig = 'Falta a chave pública do banco na configuração.';
+  }
   const conectado = Boolean(url && chave);
   const CHAVE_LOCAL = 'oficina:dados:v1';
 
@@ -23,12 +31,26 @@
   }
 
   async function erroDaResposta(resp) {
+    let detalhe = '';
     try {
       const corpo = await resp.json();
-      return corpo.message || corpo.hint || ('Erro ' + resp.status);
-    } catch (e) {
-      return 'Erro ' + resp.status;
+      detalhe = corpo.message || corpo.hint || '';
+    } catch (e) { /* resposta sem corpo legível */ }
+    if (resp.status === 401 || resp.status === 403) {
+      return 'O banco recusou o acesso (erro ' + resp.status + '). Verifique a chave pública e as permissões das tabelas.';
     }
+    if (resp.status === 404) {
+      return 'Tabela não encontrada no banco (erro 404). Confira se o esquema foi criado.';
+    }
+    return (detalhe ? detalhe + ' ' : '') + '(erro ' + resp.status + ')';
+  }
+
+  function mensagemDeFalha(e) {
+    const texto = String((e && e.message) || '');
+    if ((e && e.name === 'TypeError') || /fetch|network|failed/i.test(texto)) {
+      return 'Não foi possível alcançar o banco de dados. Verifique a conexão com a internet e o endereço do projeto.';
+    }
+    return texto || 'Não foi possível concluir a operação.';
   }
 
   async function listar(tabela, ordem) {
@@ -112,6 +134,9 @@
     estado.carregando = true;
     estado.erro = '';
     try {
+      if (erroConfig) {
+        throw new Error(erroConfig);
+      }
       if (conectado) {
         const dados = await Promise.all([
           listar('ferramentas', 'nome'),
@@ -128,7 +153,7 @@
         estado.movimentacoes = local.movimentacoes;
       }
     } catch (e) {
-      estado.erro = e.message || 'Não foi possível ler os dados.';
+      estado.erro = erroConfig || mensagemDeFalha(e);
     } finally {
       estado.carregando = false;
     }

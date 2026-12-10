@@ -290,9 +290,11 @@
     const total = estado.ferramentas.length;
     document.getElementById('contador-uso').textContent = abertos;
     document.getElementById('selo-uso').textContent = abertos + ' em uso';
-    document.getElementById('status-conexao').textContent = estado.conectado
-      ? 'Movimentações gravadas no banco de dados'
-      : 'Sem banco configurado — dados salvos neste navegador';
+    document.getElementById('status-conexao').textContent = estado.erro
+      ? 'Falha na conexão com o banco de dados'
+      : estado.conectado
+        ? 'Movimentações gravadas no banco de dados'
+        : 'Sem banco configurado — dados salvos neste navegador';
     document.getElementById('resumo-armario').textContent =
       abertos + ' em uso agora · ' + (total - abertos) + ' disponíveis no armário';
     document.getElementById('data-hoje').textContent = UI.hoje();
