@@ -234,17 +234,34 @@
 
   async function salvar(form, acao, idJanela, mensagem, depois) {
     const botoes = form.querySelectorAll('button');
+    const principal = form.querySelector('button[type="submit"]');
+    const textoOriginal = principal ? principal.textContent : '';
+    form.dataset.enviando = '1';
     botoes.forEach(function (botao) { botao.disabled = true; });
+    // O clique precisa ter resposta visível na hora: enquanto o banco não
+    // responde, o botão mostra que o envio está em andamento.
+    if (principal) principal.textContent = 'Gravando…';
+    // Se o banco não responder, o envio não pode ficar travado para sempre:
+    // os botões voltariam desabilitados e o clique pareceria não fazer nada.
+    const envio = Promise.resolve().then(acao);
+    envio.catch(function () {});
+    const limite = new Promise(function (_, rejeitar) {
+      setTimeout(function () {
+        rejeitar(new Error('O banco de dados não respondeu a tempo. Confira a lista antes de tentar de novo.'));
+      }, 20000);
+    });
     try {
-      const resultado = await acao();
+      const resultado = await Promise.race([envio, limite]);
       fechar(idJanela);
       desenhar();
       if (depois) depois(resultado);
       mostrarAviso(mensagem);
     } catch (e) {
-      erroNaJanela(e.message || 'Não foi possível gravar.');
+      erroNaJanela((e && e.message) || 'Não foi possível gravar.');
     } finally {
+      delete form.dataset.enviando;
       botoes.forEach(function (botao) { botao.disabled = false; });
+      if (principal) principal.textContent = textoOriginal;
     }
   }
 
@@ -253,12 +270,49 @@
     return lista.some(function (item) { return String(item[campo] || '').toLowerCase() === alvo; });
   }
 
+  // Rede de segurança do clique nos botões de envio: se o navegador não
+  // disparar o envio (campo obrigatório vazio ou botão fora do formulário),
+  // o motivo aparece dentro da janela em vez de nada acontecer.
+  document.addEventListener('click', function (evento) {
+    const alvo = evento.target;
+    const botao = alvo && alvo.closest ? alvo.closest('button[type="submit"]') : null;
+    if (!botao || botao.disabled) return;
+    let form = botao.form;
+    if (!form) {
+      const janela = botao.closest('dialog');
+      form = janela ? janela.querySelector('form') : null;
+      if (!form) return;
+      evento.preventDefault();
+      if (typeof form.requestSubmit === 'function') form.requestSubmit(botao);
+      else form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      return;
+    }
+    if (!form.checkValidity()) {
+      evento.preventDefault();
+      erroNaJanela('Preencha os campos obrigatórios antes de continuar.');
+      if (typeof form.reportValidity === 'function') form.reportValidity();
+      return;
+    }
+    // Se o navegador não disparar o envio logo após o clique, o próprio clique
+    // faz o envio: sem isto a janela ficaria aberta sem nada acontecer.
+    form.dataset.cliquePendente = '1';
+    setTimeout(function () {
+      if (form.dataset.cliquePendente !== '1') return;
+      delete form.dataset.cliquePendente;
+      if (form.dataset.enviando === '1' || form.querySelector('.janela-erro')) return;
+      if (typeof form.requestSubmit === 'function') form.requestSubmit(botao);
+      else form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+    }, 0);
+  });
+
   document.addEventListener('submit', function (evento) {
     const form = evento.target;
     if (!form || !form.id) return;
     // Impede o fechamento automático da janela antes de tratar o envio:
     // sem isto, qualquer falha inesperada fecharia a janela sem mensagem alguma.
     evento.preventDefault();
+    delete form.dataset.cliquePendente;
+    if (form.dataset.enviando === '1') return;
     const dados = new FormData(form);
     const texto = function (nome) { return String(dados.get(nome) || '').trim(); };
 
