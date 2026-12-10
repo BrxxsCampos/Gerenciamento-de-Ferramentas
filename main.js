@@ -209,10 +209,23 @@
     campo.addEventListener('input', function () {
       const atual = selecionado();
       if (atual && campo.value !== cfg.rotulo(atual)) oculto.value = '';
+      // A lista só aparece com algo digitado; campo vazio não abre opções.
+      if (!campo.value.trim()) {
+        itens = [];
+        ativo = -1;
+        fecharLista();
+        if (dica) dica.textContent = '';
+        return;
+      }
       filtrar();
       desenharLista();
     });
-    campo.addEventListener('focus', function () { filtrar(); desenharLista(); });
+    // Clicar no campo (ou abrir a janela) não mostra a lista: só a digitação mostra.
+    campo.addEventListener('focus', function () {
+      itens = [];
+      fecharLista();
+      if (dica) dica.textContent = '';
+    });
     campo.addEventListener('blur', function () { setTimeout(fecharLista, 150); });
     campo.addEventListener('keydown', function (evento) {
       if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
