@@ -275,8 +275,12 @@
   // o motivo aparece dentro da janela em vez de nada acontecer.
   document.addEventListener('click', function (evento) {
     const alvo = evento.target;
-    const botao = alvo && alvo.closest ? alvo.closest('button[type="submit"]') : null;
-    if (!botao || botao.disabled) return;
+    const clicado = alvo && alvo.closest ? alvo.closest('button') : null;
+    if (!clicado || clicado.disabled) return;
+    // Só entram aqui os botões de envio: cancelar e fechar não podem
+    // disparar o formulário.
+    if (clicado.type === 'button' || clicado.type === 'reset' || clicado.hasAttribute('data-fechar')) return;
+    const botao = clicado;
     let form = botao.form;
     if (!form) {
       const janela = botao.closest('dialog');
@@ -299,9 +303,16 @@
     setTimeout(function () {
       if (form.dataset.cliquePendente !== '1') return;
       delete form.dataset.cliquePendente;
-      if (form.dataset.enviando === '1' || form.querySelector('.janela-erro')) return;
-      if (typeof form.requestSubmit === 'function') form.requestSubmit(botao);
-      else form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      if (form.dataset.enviando === '1') return;
+      // Um aviso antigo não pode impedir uma nova tentativa.
+      const antigo = form.querySelector('.janela-erro');
+      if (antigo) antigo.remove();
+      try {
+        if (typeof form.requestSubmit === 'function') form.requestSubmit(botao);
+        else form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      } catch (e) {
+        form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      }
     }, 0);
   });
 
@@ -368,6 +379,9 @@
           setor: texto('setor'),
         });
       }, 'dlg-mecanico', 'Mecânico cadastrado.');
+    } else {
+      // Um formulário desconhecido não pode falhar em silêncio.
+      erroNaJanela('Formulário não reconhecido (' + form.id + '). Atualize a página e tente de novo.');
     }
   });
 
