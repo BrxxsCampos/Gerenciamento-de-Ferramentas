@@ -1,4 +1,4 @@
-// Ligação entre o menu, as telas e os dados.
+/// Ligação entre o menu, as telas e os dados.
 (function () {
   const App = window.App;
   const UI = window.UI;
@@ -483,6 +483,103 @@
     }
   });
 
+  // ---------- Busca do histórico ----------
+  // Campos de busca de ferramenta e de mecânico na tela de Histórico: a lupa
+  // fica dentro da caixa, as opções aparecem à medida que o texto é digitado e
+  // a lista de movimentações é atualizada sem recarregar a página.
+  const HISTORICO = {
+    ferramenta: {
+      itens: function () { return estado.ferramentas; },
+      rotulo: function (f) { return f.nome + ' — ' + f.codigo; },
+      texto: function (f) { return [f.nome, f.codigo, f.categoria, f.local].join(' '); },
+    },
+    mecanico: {
+      itens: function () { return estado.mecanicos; },
+      rotulo: function (m) { return m.nome; },
+      texto: function (m) { return [m.nome, m.matricula, m.setor].join(' '); },
+    },
+  };
+  const historicoAtivo = { ferramenta: -1, mecanico: -1 };
+
+  function campoHistorico(tipo) { return document.getElementById('hist-' + tipo + '-busca'); }
+  function listaHistorico(tipo) { return document.getElementById('hist-' + tipo + '-opcoes'); }
+
+  function selecionadoHistorico(tipo) {
+    const id = UI.filtros[tipo];
+    return HISTORICO[tipo].itens().find(function (item) { return String(item.id) === String(id); }) || null;
+  }
+
+  function opcoesHistorico(tipo) {
+    const cfg = HISTORICO[tipo];
+    const campo = campoHistorico(tipo);
+    const atual = selecionadoHistorico(tipo);
+    const digitado = campo ? campo.value.trim() : '';
+    // Com uma opção já escolhida, o campo mostra o nome dela: a lista volta
+    // a trazer todas as opções em vez de filtrar pelo próprio nome.
+    const termo = atual && campo && campo.value === cfg.rotulo(atual) ? '' : semAcento(digitado);
+    return cfg.itens().filter(function (item) {
+      return !termo || semAcento(cfg.texto(item)).indexOf(termo) >= 0;
+    });
+  }
+
+  function desenharOpcoesHistorico(tipo) {
+    const campo = campoHistorico(tipo);
+    const lista = listaHistorico(tipo);
+    if (!campo || !lista) return;
+    const itens = opcoesHistorico(tipo);
+    lista.innerHTML = itens.length
+      ? itens.map(function (item, indice) {
+          const marcado = String(item.id) === String(UI.filtros[tipo]);
+          return '<li role="option" data-opcao-historico="' + tipo + '" data-id="' + UI.esc(item.id) + '"' +
+            (indice === historicoAtivo[tipo] ? ' class="ativo"' : '') +
+            ' aria-selected="' + (marcado ? 'true' : 'false') + '">' + UI.esc(HISTORICO[tipo].rotulo(item)) + '</li>';
+        }).join('')
+      : '<li class="opcao-vazia">Nenhuma opção encontrada</li>';
+    lista.hidden = false;
+    campo.setAttribute('aria-expanded', 'true');
+  }
+
+  function fecharOpcoesHistorico(tipo) {
+    const campo = campoHistorico(tipo);
+    const lista = listaHistorico(tipo);
+    if (lista) lista.hidden = true;
+    if (campo) campo.setAttribute('aria-expanded', 'false');
+    historicoAtivo[tipo] = -1;
+  }
+
+  function atualizarResultadosHistorico() {
+    const caixa = document.getElementById('historico-resultados');
+    if (caixa) caixa.innerHTML = UI.historicoResultados();
+  }
+
+  function escolherHistorico(tipo, id) {
+    const item = HISTORICO[tipo].itens().find(function (x) { return String(x.id) === String(id); });
+    const campo = campoHistorico(tipo);
+    if (!item || !campo) return;
+    UI.filtros[tipo] = item.id;
+    UI.filtros[tipo + 'Texto'] = HISTORICO[tipo].rotulo(item);
+    campo.value = UI.filtros[tipo + 'Texto'];
+    fecharOpcoesHistorico(tipo);
+    atualizarResultadosHistorico();
+  }
+
+  function tipoDoCampoHistorico(id) {
+    if (id === 'hist-ferramenta-busca') return 'ferramenta';
+    if (id === 'hist-mecanico-busca') return 'mecanico';
+    return '';
+  }
+
+  function limparFiltrosHistorico() {
+    const f = UI.filtros;
+    f.ferramenta = '';
+    f.mecanico = '';
+    f.ferramentaTexto = '';
+    f.mecanicoTexto = '';
+    f.data = '';
+    f.situacaoHistorico = 'todas';
+    desenhar();
+  }
+
   // ---------- Cliques, digitação e filtros ----------
   document.addEventListener('click', function (evento) {
     const alvo = evento.target.closest('[data-pagina], [data-acao], [data-fechar]');
@@ -516,30 +613,86 @@
     } else if (acao === 'filtrar-situacao') {
       UI.filtros.situacao = alvo.dataset.valor;
       desenhar();
+    } else if (acao === 'limpar-filtros-historico') {
+      limparFiltrosHistorico();
     } else if (acao === 'recarregar') {
       iniciar();
     }
   });
 
   document.addEventListener('input', function (evento) {
-    if (evento.target.id === 'busca-ferramentas') {
+    const id = evento.target.id;
+    const tipo = tipoDoCampoHistorico(id);
+    if (tipo) {
+      UI.filtros[tipo + 'Texto'] = evento.target.value;
+      const atual = selecionadoHistorico(tipo);
+      if (atual && evento.target.value !== HISTORICO[tipo].rotulo(atual)) UI.filtros[tipo] = '';
+      historicoAtivo[tipo] = -1;
+      desenharOpcoesHistorico(tipo);
+      atualizarResultadosHistorico();
+      return;
+    }
+    if (id === 'busca-ferramentas') {
       UI.filtros.busca = evento.target.value;
       redesenharComFoco('busca-ferramentas');
     }
   });
 
+  // Opções da busca do histórico: abrir ao focar, fechar ao sair e escolher
+  // pelo clique ou pelo teclado.
+  document.addEventListener('focusin', function (evento) {
+    const tipo = tipoDoCampoHistorico(evento.target.id);
+    if (tipo) desenharOpcoesHistorico(tipo);
+  });
+
+  document.addEventListener('focusout', function (evento) {
+    const tipo = tipoDoCampoHistorico(evento.target.id);
+    if (tipo) setTimeout(function () { fecharOpcoesHistorico(tipo); }, 150);
+  });
+
+  document.addEventListener('mousedown', function (evento) {
+    const lista = evento.target.closest ? evento.target.closest('#hist-ferramenta-opcoes, #hist-mecanico-opcoes') : null;
+    if (lista) evento.preventDefault();
+  });
+
+  document.addEventListener('click', function (evento) {
+    const opcao = evento.target.closest ? evento.target.closest('[data-opcao-historico]') : null;
+    if (opcao) escolherHistorico(opcao.dataset.opcaoHistorico, opcao.dataset.id);
+  });
+
+  document.addEventListener('keydown', function (evento) {
+    const tipo = tipoDoCampoHistorico(evento.target.id);
+    if (!tipo) return;
+    const itens = opcoesHistorico(tipo);
+    if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
+      evento.preventDefault();
+      if (!itens.length) return;
+      const atual = historicoAtivo[tipo];
+      historicoAtivo[tipo] = evento.key === 'ArrowDown'
+        ? (atual + 1) % itens.length
+        : (atual - 1 + itens.length) % itens.length;
+      desenharOpcoesHistorico(tipo);
+    } else if (evento.key === 'Enter') {
+      const item = itens[historicoAtivo[tipo]];
+      if (item) {
+        evento.preventDefault();
+        escolherHistorico(tipo, item.id);
+      }
+    } else if (evento.key === 'Escape') {
+      fecharOpcoesHistorico(tipo);
+    }
+  });
+
   document.addEventListener('change', function (evento) {
     const id = evento.target.id;
-    if (id === 'filtro-ferramenta') {
-      UI.filtros.ferramenta = evento.target.value;
-    } else if (id === 'filtro-mecanico') {
-      UI.filtros.mecanico = evento.target.value;
+    if (id === 'filtro-data-historico') {
+      UI.filtros.data = evento.target.value || '';
     } else if (id === 'filtro-situacao-historico') {
       UI.filtros.situacaoHistorico = evento.target.value;
     } else {
       return;
     }
-    redesenharComFoco(id);
+    atualizarResultadosHistorico();
   });
 
   window.addEventListener('popstate', function () {

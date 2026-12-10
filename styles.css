@@ -182,6 +182,22 @@ button, input, select { font: inherit; color: inherit; }
 }
 .chip.ativo { background: var(--preto); color: var(--branco); border-color: var(--preto); }
 
+/* Busca do histórico: lupa dentro da caixa e opções logo abaixo do campo. */
+.filtros-historico { align-items: flex-end; }
+.campo-filtro {
+  position: relative; display: flex; flex-direction: column; gap: 6px;
+  flex: 1 1 240px; min-width: 0; font-size: 13px; font-weight: 600;
+}
+.campo-filtro-rotulo { color: var(--cinza-500); font-size: 12px; }
+.campo-filtro input[type="text"], .campo-filtro input[type="date"], .campo-filtro select {
+  width: 100%; padding: 10px 12px; border: 1px solid var(--cinza-200);
+  border-radius: 10px; background: var(--branco);
+}
+.campo-filtro .caixa-busca input[type="text"] { padding-left: 38px; }
+.campo-filtro .opcoes { position: absolute; top: 100%; left: 0; right: 0; z-index: 6; margin-top: 4px; }
+#historico-resultados { display: flex; flex-direction: column; gap: 10px; }
+.resultado-contagem { margin: 0; }
+
 .barra-secao { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .barra-secao h2 { font-size: 18px; }
 
@@ -250,6 +266,7 @@ button, input, select { font: inherit; color: inherit; }
   .item { flex-direction: column; align-items: flex-start; }
   .item-lado { width: 100%; justify-content: space-between; }
   .filtros select, .filtros input[type="search"] { flex: 1 1 100%; }
+  .campo-filtro { flex: 1 1 100%; }
   .grupo-chips { width: 100%; }
   .chip { flex: 1; }
 
